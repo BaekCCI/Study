@@ -1,36 +1,49 @@
-import java.util.*
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.PriorityQueue
 
 fun main() {
-    val K = readln().toInt()
-    val N = readln().toInt()
-    val R = readln().toInt()
+    val br = BufferedReader(InputStreamReader(System.`in`))
 
-    val loads = Array(N) { mutableListOf<IntArray>() }
+    val K = br.readLine().trim().toInt()
+    val N = br.readLine().trim().toInt()
+    val R = br.readLine().trim().toInt()
 
+    val graph = HashMap<Int, MutableList<IntArray>>()
     repeat(R) {
-        val (s, d, l, t) = readln().split(" ").map { it.toInt() }.toIntArray()
-        loads[s - 1].add(intArrayOf(d - 1, l, t))
+        val (a, b, l, t) = br.readLine().trim().split(" ").map { it.toInt() }
+        graph.getOrPut(a) { mutableListOf() }.add(intArrayOf(b, l, t))
     }
 
-    val pq = PriorityQueue(compareBy<IntArray> { it[1] }.thenBy { it[2] }) // node, distance, cost
+    // [city, distance, used_cost]
+    val pq = PriorityQueue<IntArray> { a, b -> a[1] - b[1] }
+    pq.add(intArrayOf(1, 0, 0))
 
-    pq.add(intArrayOf(0, 0, 0))
+    val INF = Int.MAX_VALUE
+    val dist = Array(N + 1) { IntArray(K + 1) { INF } }
+
+    dist[1][0] = 0
 
     while (pq.isNotEmpty()) {
-        val (curN, curDistance, curCost) = pq.poll()
+        val (city, distance, usedCost) = pq.poll()
 
-        if(curN == N-1) {
-            println(curDistance)
+        if (distance > dist[city][usedCost]) continue
+
+        if (city == N) {
+            println(distance)
             return
         }
 
-        for ((to, distance, cost) in loads[curN]) {
-            val newCost = cost + curCost
-            val newDistance = curDistance + distance
+        for (next in graph[city] ?: emptyList<IntArray>()) {
+            val (adjacentCity, length, toll) = next
+            val accumulatedDistance = distance + length
 
-            if (newCost > K) continue
-
-            pq.add(intArrayOf(to, newDistance, newCost))
+            if (usedCost + toll <= K) {
+                if (accumulatedDistance < dist[adjacentCity][usedCost + toll]) {
+                    dist[adjacentCity][usedCost + toll] = accumulatedDistance
+                    pq.add(intArrayOf(adjacentCity, accumulatedDistance, usedCost + toll))
+                }
+            }
         }
     }
 
